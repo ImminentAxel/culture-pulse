@@ -51,6 +51,9 @@ export default {
         poezie: "hsl(var(--poezie))",
         muzica: "hsl(var(--muzica))",
         arte: "hsl(var(--arte))",
+        "map-land": "hsl(var(--map-land))",
+        "map-water": "hsl(var(--map-water))",
+        "map-marker": "hsl(var(--map-marker))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
