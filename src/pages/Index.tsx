@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import CategoryCard from "@/components/CategoryCard";
 import HowItWorksModal from "@/components/HowItWorksModal";
+import TimisoaraMap from "@/components/TimisoaraMap";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -31,13 +32,18 @@ const Index = () => {
       
       <main className="container max-w-2xl mx-auto px-4 py-8">
         {/* Hero Section */}
-        <section className="text-center mb-12 py-8 px-6 rounded-2xl bg-gradient-to-br from-accent/30 to-secondary">
-          <h1 className="text-3xl md:text-4xl font-bold mb-3 leading-tight">
+        <section className="text-center mb-8 py-8 px-6 rounded-2xl bg-gradient-to-br from-accent/40 to-secondary/60">
+          <h1 className="text-3xl md:text-4xl font-bold mb-3 leading-tight text-foreground">
             Descoperă cultura Timișoarei în tranzit
           </h1>
-          <p className="text-base md:text-lg text-muted-foreground max-w-lg mx-auto">
+          <p className="text-base md:text-lg text-foreground/70 max-w-lg mx-auto">
             Opere literare, poezii, muzică și artă - direct în stația ta
           </p>
+        </section>
+
+        {/* Interactive Map Section */}
+        <section className="mb-12">
+          <TimisoaraMap />
         </section>
 
         {/* Categories Grid */}

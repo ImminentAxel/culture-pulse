@@ -8,46 +8,51 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Core Brand Colors - Warm Cultural Palette */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 20%;
+    /* Core Brand Colors - New Timișoara Palette */
+    --background: 47 47% 96%; /* #FAF8F1 - Warm cream */
+    --foreground: 176 14% 23%; /* #334443 - Deep teal */
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 20%;
+    --card: 47 47% 96%;
+    --card-foreground: 176 14% 23%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 20%;
+    --popover: 47 47% 96%;
+    --popover-foreground: 176 14% 23%;
 
-    /* Primary: Warm Terracotta */
-    --primary: 9 70% 61%;
-    --primary-foreground: 0 0% 100%;
+    /* Primary: Deep Teal */
+    --primary: 188 35% 32%; /* #34656D */
+    --primary-foreground: 47 47% 96%;
 
-    /* Secondary: Soft Sage */
-    --secondary: 140 20% 92%;
-    --secondary-foreground: 0 0% 20%;
+    /* Secondary: Warm Golden */
+    --secondary: 47 88% 84%; /* #FAEAB1 */
+    --secondary-foreground: 176 14% 23%;
 
-    /* Muted: Light Gray */
-    --muted: 210 20% 96%;
-    --muted-foreground: 0 0% 45%;
+    /* Muted: Lighter Teal */
+    --muted: 188 20% 85%;
+    --muted-foreground: 188 20% 40%;
 
-    /* Accent: Warm Blue */
-    --accent: 205 70% 95%;
-    --accent-foreground: 205 70% 30%;
+    /* Accent: Golden Highlight */
+    --accent: 47 88% 84%;
+    --accent-foreground: 176 14% 23%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 9 70% 61%;
+    --border: 188 15% 75%;
+    --input: 188 15% 85%;
+    --ring: 188 35% 32%;
 
     --radius: 0.75rem;
     
-    /* Category Colors */
-    --literatura: 9 70% 61%;
-    --poezie: 174 62% 58%;
-    --muzica: 48 100% 70%;
-    --arte: 140 55% 75%;
+    /* Category Colors - Updated for new palette */
+    --literatura: 188 35% 32%; /* Deep teal */
+    --poezie: 176 30% 45%; /* Medium teal */
+    --muzica: 47 88% 70%; /* Warm gold */
+    --arte: 47 88% 84%; /* Light gold */
+    
+    /* Map colors */
+    --map-land: 47 60% 90%;
+    --map-water: 188 40% 75%;
+    --map-marker: 0 75% 60%;
     
     /* Gradients */
     --hero-gradient: linear-gradient(135deg, hsl(205 70% 98%), hsl(140 30% 95%));
@@ -80,33 +85,37 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 0 0% 10%;
-    --foreground: 0 0% 95%;
+    --background: 176 14% 15%;
+    --foreground: 47 47% 96%;
 
-    --card: 0 0% 12%;
-    --card-foreground: 0 0% 95%;
+    --card: 176 14% 18%;
+    --card-foreground: 47 47% 96%;
 
-    --popover: 0 0% 12%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 176 14% 18%;
+    --popover-foreground: 47 47% 96%;
 
-    --primary: 9 70% 61%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 188 35% 45%;
+    --primary-foreground: 47 47% 96%;
 
-    --secondary: 0 0% 18%;
-    --secondary-foreground: 0 0% 95%;
+    --secondary: 176 14% 23%;
+    --secondary-foreground: 47 47% 96%;
 
-    --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 65%;
+    --muted: 176 14% 25%;
+    --muted-foreground: 188 15% 70%;
 
-    --accent: 0 0% 18%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 176 14% 25%;
+    --accent-foreground: 47 47% 96%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 25%;
-    --input: 0 0% 25%;
-    --ring: 9 70% 61%;
+    --border: 176 14% 30%;
+    --input: 176 14% 30%;
+    --ring: 188 35% 45%;
+    
+    --map-land: 176 20% 25%;
+    --map-water: 188 40% 20%;
+    --map-marker: 0 75% 60%;
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;
@@ -132,21 +141,21 @@ All colors MUST be HSL.
     @apply text-[#2C2C2C] dark:text-[#E0E0E0] leading-[1.8] font-serif;
   }
   
-  /* Category colors */
+  /* Category colors - Updated */
   .categoria-literatura {
-    @apply text-[hsl(9,70%,61%)] bg-[hsl(9,70%,61%)];
+    @apply text-[hsl(188,35%,32%)] bg-[hsl(188,35%,32%)];
   }
   
   .categoria-poezie {
-    @apply text-[hsl(174,62%,58%)] bg-[hsl(174,62%,58%)];
+    @apply text-[hsl(176,30%,45%)] bg-[hsl(176,30%,45%)];
   }
   
   .categoria-muzica {
-    @apply text-[hsl(48,100%,70%)] bg-[hsl(48,100%,70%)];
+    @apply text-[hsl(47,88%,70%)] bg-[hsl(47,88%,70%)];
   }
   
   .categoria-arte {
-    @apply text-[hsl(140,55%,75%)] bg-[hsl(140,55%,75%)];
+    @apply text-[hsl(47,88%,84%)] bg-[hsl(47,88%,84%)];
   }
 }
 
