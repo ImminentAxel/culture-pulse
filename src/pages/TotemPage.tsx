@@ -1,25 +1,48 @@
 // src/pages/TotemPage.tsx
-import { useEffect, useMemo, useState } from "react";
-import { useParams, NavLink } from "react-router-dom";
-import { MapPin, ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  MapPin,
+  Music2,
+  BookOpenText,
+  PenLine,
+  Palette,
+  Eye,
+} from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import "../leafletIconsFix";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+} from "react-leaflet";
+import type { LatLngExpression } from "leaflet";
 
 type ContentCategory = "literatura" | "poezie" | "muzica" | "arte";
 
-interface TotemMeta {
+interface TotemData {
   id: string;
   name: string;
   description: string | null;
-  latitude: number;
-  longitude: number;
+  teaser_text: string | null;
+  locked_text: string | null;   // îl poți folosi în TotemBonusPage
+  qr_slug: string | null;
+  stamp_label: string | null;
+  stamp_emoji: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 interface ContentItem {
   id: string;
-  category: ContentCategory;
   title: string;
+  category: ContentCategory;
   artist: string | null;
   snippet: string | null;
+  views: number;
 }
 
 const CATEGORY_LABELS: Record<ContentCategory, string> = {
@@ -29,10 +52,33 @@ const CATEGORY_LABELS: Record<ContentCategory, string> = {
   arte: "Arte vizuale",
 };
 
+const CATEGORY_ICONS: Record<ContentCategory, JSX.Element> = {
+  literatura: <BookOpenText className="w-4 h-4" />,
+  poezie: <PenLine className="w-4 h-4" />,
+  muzica: <Music2 className="w-4 h-4" />,
+  arte: <Palette className="w-4 h-4" />,
+};
+
+const CATEGORIES_ORDER: ContentCategory[] = [
+  "literatura",
+  "poezie",
+  "muzica",
+  "arte",
+];
+
+function RecenterMap({ center }: { center: LatLngExpression }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center, 15, { animate: true });
+  }, [center, map]);
+  return null;
+}
+
 const TotemPage = () => {
   const { totemId } = useParams<{ totemId: string }>();
-  const [totem, setTotem] = useState<TotemMeta | null>(null);
-  const [contents, setContents] = useState<ContentItem[]>([]);
+
+  const [totem, setTotem] = useState<TotemData | null>(null);
+  const [items, setItems] = useState<ContentItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -41,68 +87,73 @@ const TotemPage = () => {
     const loadData = async () => {
       setLoading(true);
 
-      const [{ data: totemData, error: totemError }, { data: contentData, error: contentError }] =
-        await Promise.all([
-          supabase
-            .from("totems")
-            .select("id, name, description, latitude, longitude")
-            .eq("id", totemId)
-            .maybeSingle(),
-          supabase
-            .from("contents")
-            .select("id, category, title, artist, snippet")
-            .eq("totem_id", totemId)
-            .order("created_at", { ascending: true }),
-        ]);
+      // 1. totemul cu câmpurile noi
+      const { data: tData, error: tError } = await supabase
+        .from("totems")
+        .select(
+          "id, name, description, teaser_text, locked_text, qr_slug, stamp_label, stamp_emoji, latitude, longitude"
+        )
+        .eq("id", totemId)
+        .single();
 
-      if (totemError) {
-        console.error("Eroare la totem:", totemError);
-      } else {
-        setTotem(totemData as TotemMeta | null);
+      if (tError || !tData) {
+        console.error("Eroare la încărcarea totemului:", tError);
+        setLoading(false);
+        return;
       }
 
-      if (contentError) {
-        console.error("Eroare la contents:", contentError);
-      } else {
-        setContents((contentData || []) as ContentItem[]);
+      const mappedTotem: TotemData = {
+        id: tData.id,
+        name: tData.name,
+        description: tData.description,
+        teaser_text: tData.teaser_text,
+        locked_text: tData.locked_text,
+        qr_slug: tData.qr_slug,
+        stamp_label: tData.stamp_label,
+        stamp_emoji: tData.stamp_emoji,
+        latitude: tData.latitude,
+        longitude: tData.longitude,
+      };
+      setTotem(mappedTotem);
+
+      // 2. materialele pentru acest totem
+      const { data: cData, error: cError } = await supabase
+        .from("contents")
+        .select("id, title, category, artist, snippet, views")
+        .eq("totem_id", totemId)
+        .order("category", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (cError) {
+        console.error(
+          "Eroare la încărcarea materialelor pentru totem:",
+          cError
+        );
+        setLoading(false);
+        return;
       }
 
+      const mappedItems: ContentItem[] = (cData || []).map((row: any) => ({
+        id: row.id,
+        title: row.title,
+        category: row.category as ContentCategory,
+        artist: row.artist,
+        snippet: row.snippet,
+        views: row.views ?? 0,
+      }));
+
+      setItems(mappedItems);
       setLoading(false);
     };
 
     loadData();
   }, [totemId]);
 
-  const contentByCategory = useMemo(() => {
-    const grouped: Record<ContentCategory, ContentItem[]> = {
-      literatura: [],
-      poezie: [],
-      muzica: [],
-      arte: [],
-    };
-
-    contents.forEach((item) => {
-      grouped[item.category].push(item);
-    });
-
-    return grouped;
-  }, [contents]);
-
-  if (!totemId) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <p className="text-sm text-muted-foreground">
-          Totemul nu a fost găsit.
-        </p>
-      </div>
-    );
-  }
-
-  if (loading && !totem) {
-    return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-        <p className="text-sm text-muted-foreground">
-          Se încarcă stația culturală...
+          Se încarcă informațiile despre totem...
         </p>
       </div>
     );
@@ -112,105 +163,155 @@ const TotemPage = () => {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <p className="text-sm text-muted-foreground">
-          Nu am găsit acest totem în baza de date.
+          Totemul nu a fost găsit.
         </p>
       </div>
     );
   }
 
+  const hasLocation =
+    typeof totem.latitude === "number" &&
+    typeof totem.longitude === "number";
+
+  const center: LatLngExpression = hasLocation
+    ? [totem.latitude as number, totem.longitude as number]
+    : [45.75372, 21.22571];
+
+  const totalViews = items.reduce((sum, i) => sum + (i.views ?? 0), 0);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <main className="container max-w-3xl mx-auto px-4 py-8 space-y-8">
+      <main className="container max-w-4xl mx-auto px-4 py-8 space-y-8">
         {/* back link */}
         <NavLink
           to="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-2"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4" />
-          Înapoi la hartă
+          Înapoi la pagina principală
         </NavLink>
 
-        {/* hero totem */}
-        <section className="rounded-2xl bg-gradient-to-br from-accent/40 to-secondary/60 p-6 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-full bg-background/80 p-2">
-              <MapPin className="w-5 h-5 text-primary" />
+        {/* header totem */}
+        <section className="rounded-2xl bg-gradient-to-br from-accent/40 to-secondary/60 p-6 space-y-4">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-background/80 p-2 flex items-center justify-center">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold leading-tight">
+                  {totem.name}
+                </h1>
+                {totem.description && (
+                  <p className="text-sm text-foreground/80 mt-1">
+                    {totem.description}
+                  </p>
+                )}
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold">{totem.name}</h1>
-              <p className="text-sm text-foreground/70">
-                Stație culturală – Cultura în Transit
-              </p>
+
+            <div className="flex flex-col items-end gap-2 text-xs text-foreground/80">
+              <span className="inline-flex items-center gap-1">
+                <Eye className="w-3 h-3" />
+                {totalViews} vizualizări totale
+              </span>
             </div>
           </div>
-          <p className="text-sm md:text-base text-foreground/80">
-            {totem.description}
-          </p>
-          <p className="text-xs text-foreground/60">
-            Coordonate aproximative: {totem.latitude.toFixed(5)}°,{" "}
-            {totem.longitude.toFixed(5)}°
-          </p>
-        </section>
 
-        {/* conținut per categorie */}
-        <section className="space-y-6">
-          <h2 className="text-lg font-semibold">
-            Materiale artistice pentru acest totem
-          </h2>
-
-          {contents.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Încă nu au fost asociate materiale acestui totem.
+          {/* teaser text – vizibil mereu */}
+          {totem.teaser_text && (
+            <p className="text-sm md:text-base text-foreground/90 mt-2">
+              {totem.teaser_text}
             </p>
           )}
+        </section>
 
-          {(["literatura", "poezie", "muzica", "arte"] as ContentCategory[]).map(
-            (cat) =>
-              contentByCategory[cat].length > 0 && (
-                <div key={cat} className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-semibold">
-                      {CATEGORY_LABELS[cat]}
-                    </h3>
-                    <NavLink
-                      to={`/category/${cat}`}
-                      className="text-xs text-primary hover:underline"
-                    >
-                      Vezi mai multe în {CATEGORY_LABELS[cat]}
-                    </NavLink>
+        {/* mini-harta */}
+        {hasLocation && (
+          <section className="rounded-2xl border border-border/60 overflow-hidden shadow-lg">
+            <MapContainer
+              center={center}
+              zoom={15}
+              scrollWheelZoom={false}
+              className="w-full h-64"
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <RecenterMap center={center} />
+              <Marker position={center}>
+                <Popup>{totem.name}</Popup>
+              </Marker>
+            </MapContainer>
+          </section>
+        )}
+
+        {/* materiale grupate pe categorii */}
+        <section className="space-y-6">
+          {CATEGORIES_ORDER.map((cat) => {
+            const catItems = items.filter((i) => i.category === cat);
+            if (!catItems.length) return null;
+
+            const label = CATEGORY_LABELS[cat];
+            const icon = CATEGORY_ICONS[cat];
+
+            return (
+              <div key={cat} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-full bg-card border border-border/60 p-2 flex items-center justify-center">
+                    {icon}
                   </div>
-
-                  <div className="space-y-2">
-                   {contentByCategory[cat].map((item) => (
-  <article
-    key={item.id}
-    className="rounded-xl border border-border/60 bg-card/70 px-4 py-3 hover:border-primary/60 transition-colors"
-  >
-    <h4 className="text-sm font-semibold">{item.title}</h4>
-    {item.artist && (
-      <p className="text-xs text-muted-foreground">
-        de {item.artist}
-      </p>
-    )}
-    {item.snippet && (
-      <p className="text-xs mt-1 text-foreground/80">
-        {item.snippet}
-      </p>
-    )}
-
-    <NavLink
-      to={`/content/${item.id}`}
-      className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-primary hover:underline"
-    >
-      Deschide materialul
-    </NavLink>
-  </article>
-))}
-
+                  <div>
+                    <h2 className="text-lg font-semibold">{label}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {catItems.length} material
+                      {catItems.length > 1 ? "e" : ""} în această categorie.
+                    </p>
                   </div>
                 </div>
-              )
-          )}
+
+                <div className="space-y-3">
+                  {catItems.map((item) => (
+                    <article
+                      key={item.id}
+                      className="rounded-xl border border-border/60 bg-card p-4 space-y-2"
+                    >
+                      <h3 className="text-base font-semibold text-foreground">
+                        {item.title}
+                      </h3>
+
+                      {item.artist && (
+                        <p className="text-xs text-muted-foreground">
+                          {item.artist}
+                        </p>
+                      )}
+
+                      {item.snippet && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {item.snippet}
+                        </p>
+                      )}
+
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <NavLink
+                          to={`/content/${item.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          Deschide materialul
+                        </NavLink>
+
+                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                          <Eye className="w-3 h-3" />
+                          {item.views} vizualizări
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </section>
       </main>
     </div>

@@ -30,12 +30,12 @@ const QRScanner = () => {
 
   const handleSimulateScan = () => {
     setScanning(true);
-    
+
     // Simulate scanning delay
     setTimeout(() => {
       // Get random location
       const location = SAMPLE_LOCATIONS[Math.floor(Math.random() * SAMPLE_LOCATIONS.length)];
-      
+
       // Check if badge already collected
       if (passportStorage.hasBadge(location.id)) {
         toast.info("Ai colectat deja insigna de la această locație!");
@@ -45,7 +45,7 @@ const QRScanner = () => {
 
       // Get random artist
       const artist = getRandomArtist();
-      
+
       // Add badge to storage
       passportStorage.addBadge({
         id: location.id,
@@ -63,7 +63,7 @@ const QRScanner = () => {
         category: artist.category,
         location: location.name,
       });
-      
+
       setScanning(false);
       toast.success("Insignă nouă colectată! 🎉");
     }, 1500);
@@ -78,7 +78,7 @@ const QRScanner = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Header showBack title="Scanează QR" />
 
       <main className="container max-w-2xl mx-auto px-4 py-8">
